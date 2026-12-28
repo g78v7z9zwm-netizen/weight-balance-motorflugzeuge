@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Weight &amp; Balance Motorflugzeuge</title>
+<meta name="claude:search" content="Weight-and-Balance-Rechner für sechs Motorflugzeuge (C152, WT9, DR400, PA28R, C172 Diesel). Man wählt ein Flugzeug, trägt Personen, Gepäck, Kraftstoff und Flugzeiten ein und sieht Masse, Schwerpunkt im erlaubten Bereich, Kraftstoffbedarf und sichere Flugzeit. Dazu ein Flottenvergleich der Zuladung. Beladerechner für die Flugvorbereitung, Mass and Balance.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1420);--ink:light-dark(#0b1a2b,#e8eef6);--mut:light-dark(#56677a,#9aabbe);--line:light-dark(#d5dde6,#24344a);--sky:light-dark(#0f3a66,#0f2a4a);--mag:light-dark(#0a7180,#3fc7d6);--ok:light-dark(#1d7a46,#4fd18b);--bad:light-dark(#c0261b,#ff7a6e);--fld:light-dark(#f3f6f9,#142236);--warn:light-dark(#fff3d6,#3a2d0c);--env:light-dark(#d9efe2,#12382a);--on:light-dark(#fff,#0c1420)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "B612",system-ui,sans-serif;overflow-x:clip}
+.num,input{font-family:"B612 Mono",ui-monospace,monospace}
+button,input{font-size:16px;color:inherit}button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+h2{font-size:20px;line-height:1.2;margin:0 0 10px}.mut{color:var(--mut);font-size:14px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media print{:root{color-scheme:light}header button,.fleet,.btns,.flotte{display:none!important}header{color:#000!important;background:none!important}body{font-size:12px}.main{display:grid!important;grid-template-columns:1fr 1fr!important}section{break-inside:avoid}#status,svg *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sky);color:#fff;padding:12px 0 0}
+.hd{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+h1{font-size:clamp(20px,4vw,30px);line-height:1.1;margin:0}
+.hd button{background:none;color:#fff;border:1px solid #6f8fb3;border-radius:8px;min-height:44px;padding:0 14px;font-weight:700;font-size:14px}
+.fleet{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding-top:12px;padding-bottom:12px}
+.fleet button{background:#0b2b4d;border:1px solid #3d6491;border-radius:8px;color:#fff;min-height:52px;padding:4px 8px;text-align:left;line-height:1.25}
+.fleet b{display:block;font:700 16px "B612 Mono",monospace}.fleet small{font-size:13px;color:#c9d8ea}
+.fleet button[aria-pressed=true]{background:#fff;color:#0b1a2b;border-color:#fff}.fleet [aria-pressed=true] small{color:#44566a}
+@media(max-width:860px){.fleet{grid-template-columns:repeat(3,1fr)}}
+</style>
+<header>
+<div class="wrap hd"><h1>Weight &amp; Balance Motorflugzeuge</h1><div><button id="pdf" type="button" hidden>PDF</button> <button id="reset" type="button">Reset</button></div></div>
+<div class="wrap fleet" id="fleet" role="group" aria-label="Flugzeug wählen"></div>
+</header>
+
+<style>
+#status{padding:12px 0;background:var(--fld);border-bottom:1px solid var(--line)}
+#status b{font-size:20px;line-height:1.25;display:block}#status ul{margin:4px 0 0;padding-left:20px}
+#status.ok{background:var(--ok);color:var(--on)}#status.bad{background:var(--bad);color:var(--on)}#status.warn{background:var(--warn)}
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 36px;padding-top:20px;padding-bottom:24px}
+.main>section{min-width:0}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.row label,.row>span:first-child{line-height:1.25}.row small{display:block;color:var(--mut);font-size:13px}
+.f{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
+.f input{width:4.8em;height:44px;text-align:right;border:2px solid var(--line);border-radius:8px;background:var(--fld);padding:0 8px;color:var(--ink)}
+.f input:focus{border-color:var(--mag)}.f input[aria-invalid=true]{border-color:var(--bad)}.f i{font-style:normal;width:1.9em}
+.f input.k{width:3.6em}.f i.k{width:auto}
+.btns{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 24px}.btns button{background:none;border:1px solid var(--mag);color:var(--mag);border-radius:999px;min-height:44px;padding:0 14px;font-size:14px;font-weight:700}
+.zwei{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 12px}.zwei div{line-height:1.2}
+.zwei b{display:block;font:700 clamp(20px,2.6vw,28px) "B612 Mono",monospace}.zwei span{font-size:13px;color:var(--mut)}
+@media(max-width:480px){.zwei{grid-template-columns:1fr 1fr}}
+svg{display:block;width:100%;height:400px}svg text{font:13px "B612",sans-serif;fill:var(--mut)}
+@media(max-width:600px){svg{height:320px}}
+table{width:100%;border-collapse:collapse;font-size:15px}th{font-size:13px;color:var(--mut);font-weight:400;text-align:right;padding:4px}td{border-top:1px solid var(--line);padding:7px 4px;text-align:right;font-family:"B612 Mono",monospace}
+th:first-child,td:first-child{text-align:left;font-family:inherit}td svg{display:inline-block;width:18px;height:18px;vertical-align:-3px;margin-right:4px}
+.gut{color:var(--ok);font-weight:700}.weh{color:var(--bad);font-weight:700}
+@media(max-width:600px){table{font-size:13px}td svg{display:none}}
+</style>
+<div id="status" role="status"><div class="wrap" id="stat"></div></div>
+<main class="wrap main">
+<section aria-label="Eingaben">
+<h2>Beladung</h2><div id="lade"></div>
+<div class="btns"><button type="button" id="voll">Volltanken</button><button type="button" id="mind">Mindestbedarf tanken</button></div>
+<h2>Flugzeiten und Kraftstoff</h2><div id="zeit"></div>
+<div id="bilanz" style="padding-top:14px"></div>
+</section>
+<section aria-label="Ergebnis">
+<h2 id="kopf"></h2><div class="zwei" id="zahlen"></div>
+<svg id="chart" role="img"></svg>
+<table><thead><tr><th>Zustand</th><th>Masse kg</th><th>Hebelarm m</th><th>erlaubt m</th><th>Lage</th></tr></thead><tbody id="punkte"></tbody></table>
+<p class="mut" id="daten"></p>
+</section>
+</main>
+
+<style>
+.flotte{background:var(--fld);border-top:1px solid var(--line);padding:24px 0}
+.fz{display:grid;grid-template-columns:150px minmax(0,1fr) 210px;gap:4px 18px;align-items:center;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:10px 0;text-align:left;min-height:56px}
+.fz b{font-family:"B612 Mono",monospace}.fz small{display:block;color:var(--mut);font-size:13px}
+.bar{display:flex;height:30px;font:700 14px/30px "B612 Mono",monospace;white-space:nowrap}
+.bar span{padding:0 8px;overflow:hidden}.bar .t{background:var(--line);color:var(--ink)}.bar .r{background:var(--mag);color:var(--on)}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 12px;font-size:14px}.key i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px}
+@media(max-width:700px){.fz{grid-template-columns:1fr 1fr}.fz .bar{grid-column:1/-1;grid-row:2}}
+footer{padding:20px 0 32px}footer p{max-width:75ch;margin:0 0 8px}
+</style>
+<section class="flotte"><div class="wrap">
+<h2>Flotte im Vergleich: Zuladung bis zum max. Abfluggewicht</h2>
+<p class="key"><span><i style="background:var(--mag)"></i>bleibt bei vollem Tank für Personen und Gepäck (kg)</span><span><i style="background:var(--line)"></i>voller Tank (kg)</span></p>
+<div id="flotte"></div>
+</div></section>
+<footer><div class="wrap mut">
+<p><strong>Verbindlich sind allein die Daten im Flughandbuch und im aktuellen Wägebericht.</strong> Keine Gewähr für die Ergebnisse.</p>
+<p>Start rechnet mit dem gesamten Tankinhalt. Landung zieht Rollen, Steigflug, Reiseflug sowie An- und Abflug ab, nicht aber Ausweichflug und Reserve. Eine Gepäckgrenze ist nur für D-FF hinterlegt.</p>
+</div></footer>
+
+<script src="flotte.js"></script>
+<script src="rechnung.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const de = (v, n = 0) => (Math.abs(v) < 0.5 * 10 ** -n ? 0 : v).toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n });
+const hm = min => { const m = Math.floor(min + 1e-6); return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") + " h"; };
+const LEER = { anflug_m: "10", reserve_m: "30" };
+const LAGE = { ok: "im Bereich", schwer: "zu schwer", leicht: "zu leicht", vorn: "zu weit vorn", hinten: "zu weit hinten" };
+let id = FLOTTE[0].id, w = { ...LEER };            // w: Eingaben als Text
+const flz = () => FLOTTE.find(f => f.id === id);
+
+const feld = (k, einheit, kurz) => `<input id="${k}" class="${kurz ? "k" : ""}" inputmode="decimal" autocomplete="off" aria-label="${k}"><i class="${kurz ? "k" : ""}">${einheit}</i>`;
+const zeile = (k, name, klein, felder) => `<div class="row"><label for="${k}">${name}${klein ? `<small>${klein}</small>` : ""}</label><span class="f">${felder}</span></div>`;
+const hmin = k => feld(k + "_h", "h", 1) + feld(k + "_m", "min", 1);
+
+function felder() {
+  const f = flz(), a = f.arme;
+  $("lade").innerHTML = zeile("pilot", "Pilot", "", feld("pilot", "kg")) +
+    zeile("copilot", "Passagier vorn", "", feld("copilot", "kg")) +
+    (a.hinten ? zeile("hinten", "Passagiere hinten", "zusammen", feld("hinten", "kg")) : "") +
+    zeile("bag1", a.bag2 ? "Gepäck 1" : "Gepäck", f.bagMax ? `max. ${f.bagMax} kg` : "", feld("bag1", "kg")) +
+    (a.bag2 ? zeile("bag2", "Gepäck 2", "", feld("bag2", "kg")) : "") +
+    zeile("sprit", "Kraftstoff", `${f.tankArt} ${f.tank} l, ${de(f.dichte, 2)} kg/l`, feld("sprit", "l"));
+  $("zeit").innerHTML = zeile("reise_h", "Reiseflug", `${de(f.reise, 1)} l/h`, hmin("reise")) +
+    zeile("rollen", "Anlassen, Rollen", "", feld("rollen", "l")) +
+    zeile("steig_h", "Steigflug", `${f.steig} l/h`, hmin("steig")) +
+    zeile("anflug_h", "An- und Abflug", "mind. 10 min", hmin("anflug")) +
+    zeile("ausweich_h", "Ausweichflugplatz", "", hmin("ausweich")) +
+    zeile("reserve_h", "Reserve", "mind. 30 min", hmin("reserve"));
+  document.querySelectorAll("main input").forEach(e => {
+    e.value = w[e.id] || "";
+    const name = e.closest(".row").querySelector("label").firstChild.textContent;
+    e.setAttribute("aria-label", name + " in " + e.nextElementSibling.textContent);
+  });
+}
+
+// Text zu Zahl: leer = 0, ungültig = NaN
+const zahl = t => { t = (t || "").trim(); return t === "" ? 0 : /^\d+([.,]\d+)?$/.test(t) ? +t.replace(",", ".") : NaN; };
+function eingabe() {
+  const e = {}, falsch = [];
+  document.querySelectorAll("main input").forEach(i => {
+    const v = zahl(w[i.id]); i.setAttribute("aria-invalid", Number.isNaN(v));
+    if (Number.isNaN(v)) falsch.push(i.getAttribute("aria-label"));
+    const m = i.id.match(/(.*)_([hm])$/);
+    if (m) e[m[1]] = (e[m[1]] || 0) + (v || 0) * (m[2] === "h" ? 60 : 1); else e[i.id] = v || 0;
+  });
+  return { e, falsch };
+}
+
+const form = (art, x, y, farbe) => art === "start"
+  ? `<path transform="translate(${x} ${y})" d="M0-11 3-3.5 11-3.5 4.7 1.4 7 9.5 0 4.7-7 9.5-4.7 1.4-11-3.5-3-3.5Z" fill="${farbe}" stroke="var(--bg)" stroke-width="1.5"/>`
+  : art === "landung" ? `<circle cx="${x}" cy="${y}" r="6" fill="${farbe}" stroke="var(--bg)" stroke-width="1.5"/>`
+  : `<circle cx="${x}" cy="${y}" r="5.5" fill="var(--bg)" stroke="${farbe}" stroke-width="2.5"/>`;
+const farbe = p => p.lage === "ok" ? "var(--ok)" : "var(--bad)";
+
+let letzte;
+function chart() {
+  if (!letzte) return;
+  const { f, r } = letzte, s = $("chart"), B = s.clientWidth, H = s.clientHeight, L = 52, R = 14, O = 16, U = 46;
+  const ps = [r.start, r.landung, r.ohne];
+  const xs = f.bereich.map(p => p[0]).concat(ps.map(p => p.x)), ys = f.bereich.map(p => p[1]).concat(ps.map(p => p.kg));
+  const rand = v => { const a = Math.min(...v), b = Math.max(...v), d = (b - a) * 0.08; return [a - d, b + d]; };
+  const [x0, x1] = rand(xs), [y0, y1] = rand(ys);
+  const X = v => L + (v - x0) / (x1 - x0) * (B - L - R), Y = v => H - U - (v - y0) / (y1 - y0) * (H - U - O);
+  const ticks = (a, b, n) => { const roh = (b - a) / n, z = 10 ** Math.floor(Math.log10(roh)), st = [1, 2, 5, 10].find(k => k * z >= roh) * z, o = []; for (let v = Math.ceil(a / st) * st; v <= b; v += st) o.push(v); return o; };
+  const mom = f.achse === "moment";
+  s.setAttribute("aria-label", `Beladediagramm ${f.id}: Start ${de(r.start.kg)} kg, ${LAGE[r.start.lage]}`);
+  s.innerHTML = ticks(y0, y1, 6).map(v => `<line x1="${L}" x2="${B - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 7}" y="${Y(v) + 4}" text-anchor="end">${de(v)}</text>`).join("") +
+    ticks(x0, x1, B < 500 ? 4 : 7).map(v => `<line y1="${O}" y2="${H - U}" x1="${X(v)}" x2="${X(v)}" stroke="var(--line)"/><text x="${X(v)}" y="${H - U + 18}" text-anchor="middle">${mom ? de(v) : de(v, 2)}</text>`).join("") +
+    `<text x="${B - R}" y="${H - 6}" text-anchor="end">${mom ? "Moment (mkp)" : "Hebelarm (m)"}</text><text x="${L}" y="${H - 6}">Senkrecht: Masse (kg)</text>` +
+    `<polygon points="${f.bereich.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}" fill="var(--env)" stroke="var(--ok)" stroke-width="2" stroke-linejoin="round" fill-opacity=".8"/>` +
+    `<line x1="${L}" x2="${B - R}" y1="${Y(f.mtow)}" y2="${Y(f.mtow)}" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${L + 5}" y="${Y(f.mtow) + 17}" style="fill:var(--bad)">max. ${de(f.mtow)} kg</text>` +
+    `<polyline points="${ps.map(p => X(p.x) + "," + Y(p.kg)).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>` +
+    form("ohne", X(r.ohne.x), Y(r.ohne.kg), farbe(r.ohne)) + form("landung", X(r.landung.x), Y(r.landung.kg), farbe(r.landung)) + form("start", X(r.start.x), Y(r.start.kg), farbe(r.start));
+}
+
+function zeig() {
+  const f = flz(), { e, falsch } = eingabe(), r = WB.rechne(f, e);
+  letzte = { f, r };
+  const bad = [], warn = [];
+  if (falsch.length) bad.push("Eingabe prüfen: " + falsch.join(", "));
+  const st = r.start;
+  if (st.lage === "schwer") bad.push(`${de(Math.ceil((st.kg - f.mtow) * 10 - 1e-6) / 10, 1)} kg über dem max. Abfluggewicht`);
+  else if (st.lage !== "ok") bad.push(`Start: ${LAGE[st.lage]}`);
+  if (e.sprit > f.tank) bad.push(`Tank fasst nur ${f.tank} l`);
+  if (f.bagMax && e.bag1 > f.bagMax) bad.push(`Gepäck über ${f.bagMax} kg`);
+  if (e.sprit && r.extra < -0.005) bad.push(`Kraftstoff: ${de(Math.ceil(-r.extra * 10 - 1e-6) / 10, 1)} l zu wenig`);
+  // Zu schwer betrifft Landung/ohne Kraftstoff nur, wenn der Start es ohnehin meldet
+  if (r.landung.lage !== "ok" && r.landung.lage !== "schwer" && st.lage !== r.landung.lage) bad.push(`Landung: ${LAGE[r.landung.lage]}`);
+  if (r.ohne.lage !== "ok" && r.ohne.lage !== "schwer" && r.ohne.lage !== r.landung.lage && r.ohne.lage !== st.lage) warn.push(`Ohne Kraftstoff: ${LAGE[r.ohne.lage]}`);
+  if (e.reserve < 30) warn.push("Reserve unter 30 min");
+  if (e.anflug < 10) warn.push("An- und Abflug unter 10 min");
+  if (!e.reise) warn.push("Reiseflug fehlt, Kraftstoffbedarf ist unvollständig");
+  const fehlt = [!e.pilot && "Pilot", !e.sprit && "Kraftstoff"].filter(Boolean);
+  let kl = "ok", titel = `${f.id}: Beladung und Kraftstoff passen`, liste = [];
+  if (fehlt.length && !falsch.length && st.lage !== "schwer" && !(e.sprit > f.tank) && !(f.bagMax && e.bag1 > f.bagMax)) { kl = ""; titel = `${f.id}: noch eintragen: ${fehlt.join(" und ")}`; }
+  else if (bad.length) { kl = "bad"; titel = `${f.id}: so nicht fliegen`; liste = bad.concat(warn); }
+  else if (warn.length) { kl = "warn"; titel = `${f.id}: Beladung im erlaubten Bereich, bitte beachten`; liste = warn; }
+  $("status").className = kl;
+  $("stat").innerHTML = `<b>${titel}</b>` + (liste.length ? `<ul>${liste.map(t => `<li>${t}</li>`).join("")}</ul>` : "");
+
+  $("fleet").innerHTML = FLOTTE.map(x => `<button type="button" data-id="${x.id}" aria-pressed="${x.id === id}"><b>${x.id}</b><small>${x.typ}</small></button>`).join("");
+  $("kopf").textContent = `${f.id}, ${f.typ}`;
+  $("zahlen").innerHTML = [[de(st.kg, 1) + " kg", "Startmasse"], [de(r.frei, 1) + " kg", r.frei < 0 ? "überladen" : "noch frei"], [de(st.arm, 3) + " m", "Schwerpunkt Start"], [hm(r.sicherMin), "sichere Flugzeit"]]
+    .map(([a, b]) => `<div><b${b === "überladen" ? ' class="weh"' : ""}>${a}</b><span>${b}</span></div>`).join("");
+  $("punkte").innerHTML = [["start", "Start", st], ["landung", "Landung", r.landung], ["ohne", "Ohne Kraftstoff", r.ohne]].map(([k, n, p]) =>
+    `<tr><td><svg viewBox="-13 -13 26 26" aria-hidden="true">${form(k, 0, 0, farbe(p))}</svg>${n}</td><td>${de(p.kg, 1)}</td><td>${de(p.arm, 3)}</td><td>${p.armGrenzen ? de(p.armGrenzen[0], 2) + "–" + de(p.armGrenzen[1], 2) : "–"}</td><td class="${p.lage === "ok" ? "gut" : "weh"}">${LAGE[p.lage]}</td></tr>`).join("");
+  $("daten").textContent = `Leergewicht ${de(f.leer, 1)} kg bei ${de(f.moment / f.leer, 3)} m, Wägung ${f.waegung}. Max. Abfluggewicht ${de(f.mtow)} kg.` + (f.hinweis ? ` ${f.hinweis}.` : "");
+  const z = (n, v, c = "") => `<div class="row"><span>${n}</span><span class="num ${c}">${v}</span></div>`;
+  $("bilanz").innerHTML = z("Mindestbedarf", de(r.mindest, 1) + " l") + z("Im Tank", `${de(e.sprit, 1)} l, ${hm(r.vorratMin)}`) +
+    z("Extra", e.sprit ? `${de(r.extra, 1)} l${r.extra > 0 ? ", " + hm(r.extra / f.reise * 60) : ""}` : "–", e.sprit ? (r.extra < -0.005 ? "weh" : "gut") : "") +
+    z("Nach Gewicht noch tankbar bis", de(Math.floor(r.spritMax + 1e-6)) + " l");
+
+  const max = Math.max(...FLOTTE.map(x => x.mtow - x.leer));
+  $("flotte").innerHTML = FLOTTE.map(x => {
+    const frei = x.mtow - x.leer, tank = x.tank * x.dichte, rest = frei - tank, q = WB.rechne(x, e);
+    const passt = !x.arme.hinten && e.hinten ? "keine Rücksitze" : q.kg0 > x.mtow ? "zu schwer" : `${Math.floor(q.spritMax + 1e-6)} l, ${hm(Math.max(0, q.spritMax / x.reise * 60 - 30))}`;
+    return `<button type="button" class="fz" data-id="${x.id}"><span><b>${x.id}</b><small>${x.typ}</small></span>
+      <span class="bar" style="width:${frei / max * 100}%"><span class="r" style="flex:${rest}">${de(rest)}</span><span class="t" style="flex:${tank}">${de(tank)}</span></span>
+      <span><small>${e.pilot ? "Nach Gewicht tankbar, sicher" : "Volltank, sichere Flugzeit"}</small><span class="num">${passt}</span></span></button>`;
+  }).join("");
+  chart();
+}
+
+const wahl = b => { id = b.dataset.id; felder(); zeig(); merk(); };
+$("fleet").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { wahl(b); $("fleet").querySelector("[aria-pressed=true]").focus(); } });
+$("flotte").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { wahl(b); scrollTo(0, 0); } });
+document.querySelector("main").addEventListener("input", ev => { w[ev.target.id] = ev.target.value; zeig(); });
+const tanke = l => { w.sprit = String(l).replace(".", ","); $("sprit").value = w.sprit; zeig(); };
+$("voll").onclick = () => tanke(flz().tank);
+$("mind").onclick = () => tanke(Math.ceil(letzte.r.mindest - 1e-6));
+$("reset").onclick = () => { w = { ...LEER }; felder(); zeig(); };
+if (self === top) { $("pdf").hidden = false; $("pdf").onclick = () => print(); }
+
+// Nur das gewählte Flugzeug wird gemerkt, alte Gewichte bewusst nicht
+const merk = () => { try { localStorage.setItem("wb-flugzeug", id); } catch {} };
+try { const g = localStorage.getItem("wb-flugzeug"); if (FLOTTE.some(f => f.id === g)) id = g; } catch {}
+const hot = self.claude?.hot;
+hot?.snapshot?.(() => ({ id, w }));
+const start = d => { if (d?.w && FLOTTE.some(f => f.id === d.id)) { id = d.id; w = d.w; } felder(); zeig(); };
+hot?.ready ? hot.ready(start) : start(hot?.data);
+const ro = new ResizeObserver(chart); ro.observe($("chart"));
+}
+</script>
+</body>
+</html>
