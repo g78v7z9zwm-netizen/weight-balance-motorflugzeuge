@@ -55,7 +55,8 @@ h1{font-size:clamp(20px,4vw,30px);line-height:1.1;margin:0}
 .f input{width:4.4em;height:48px;text-align:right;border:2px solid var(--line);border-radius:8px 0 0 8px;background:var(--fld);padding:0 8px;color:var(--ink)}
 .f input:focus{border-color:var(--mag)}.f input[aria-invalid=true]{border-color:var(--bad)}.f i{font-style:normal;width:1.9em}
 .f input.k{width:2.7em}.f i.k{width:auto}
-.btns{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 24px}.btns button{background:none;border:1px solid var(--mag);color:var(--mag);border-radius:999px;min-height:44px;padding:0 14px;font-size:14px;font-weight:700}
+.btns{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 24px}.btns button[aria-pressed=true]{background:var(--mag);color:var(--on)}
+.btns button{background:none;border:1px solid var(--mag);color:var(--mag);border-radius:999px;min-height:44px;padding:0 14px;font-size:14px;font-weight:700}
 .zwei{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 12px}.zwei div{line-height:1.2}
 .zwei b{display:block;font:700 clamp(20px,2.6vw,28px) "B612 Mono",monospace}.zwei span{font-size:13px;color:var(--mut)}
 @media(max-width:480px){.zwei{grid-template-columns:1fr 1fr}}
@@ -183,7 +184,13 @@ function chart() {
 }
 
 function zeig() {
-  const f = flz(), { e, falsch } = eingabe(), r = WB.rechne(f, e);
+  const f = flz();
+  // Volltanken und Mindestbedarf gelten weiter, wenn Flugzeug oder Flugzeiten wechseln
+  const mind = Math.ceil(WB.rechne(f, eingabe().e).mindest - 1e-6);
+  if (w.tanken) setz("sprit", w.tanken === "voll" ? f.tank : mind);
+  $("voll").textContent = `Volltanken: ${zl(f.tank)} l`; $("mind").textContent = `Mindestbedarf: ${zl(mind)} l`;
+  for (const k of ["voll", "mind"]) $(k).setAttribute("aria-pressed", w.tanken === k);
+  const { e, falsch } = eingabe(), r = WB.rechne(f, e);
   letzte = { f, r };
   const bad = [], warn = [];
   if (falsch.length) bad.push("Eingabe prüfen: " + falsch.join(", "));
@@ -239,11 +246,12 @@ function zeig() {
 const wahl = b => { if (b.dataset.id !== id) delete w.rollen; id = b.dataset.id; felder(); zeig(); merk(); };
 $("fleet").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { wahl(b); $("fleet").querySelector("[aria-pressed=true]").focus(); } });
 $("flotte").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { wahl(b); scrollTo(0, 0); } });
-document.querySelector("main").addEventListener("input", ev => { w[ev.target.id] = ev.target.value; zeig(); });
+document.querySelector("main").addEventListener("input", ev => { if (ev.target.id === "sprit") delete w.tanken; w[ev.target.id] = ev.target.value; zeig(); });
 
 // Pfeile: gedrückt halten läuft weiter. Minuten laufen in die Stunden über.
 const setz = (k, v) => { w[k] = String(v).replace(".", ","); $(k).value = w[k]; };
 function schritt(k, r) {
+  if (k === "sprit") delete w.tanken;
   const v = zahl(w[k]) || 0, m = k.match(/(.*)_m$/);
   if (m) {
     const s = k === "steig_m" ? 1 : 5, h = m[1] + "_h";
@@ -269,9 +277,7 @@ main.addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); 
 main.addEventListener("keydown", ev => { if (ev.target.matches("input") && /^Arrow(Up|Down)$/.test(ev.key)) { ev.preventDefault(); schritt(ev.target.id, ev.key === "ArrowUp" ? 1 : -1); } });
 main.addEventListener("focusin", ev => { if (ev.target.matches("input")) ev.target.select(); });
 main.addEventListener("focusout", ev => { if (ev.target.matches("input") && !ev.target.value.trim()) setz(ev.target.id, 0); });
-const tanke = l => { w.sprit = String(l).replace(".", ","); $("sprit").value = w.sprit; zeig(); };
-$("voll").onclick = () => tanke(flz().tank);
-$("mind").onclick = () => tanke(Math.ceil(letzte.r.mindest - 1e-6));
+for (const k of ["voll", "mind"]) $(k).onclick = () => { w.tanken = k; zeig(); };
 const leeren = () => { halt(); w = { ...LEER }; felder(); zeig(); };
 $("reset").onclick = () => { $("neu").hidden = true; leeren(); };
 
