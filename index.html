@@ -66,7 +66,7 @@ th:first-child,td:first-child{text-align:left;font-family:inherit}td svg{display
 .gut{color:var(--ok);font-weight:700}.weh{color:var(--bad);font-weight:700}
 @media(max-width:600px){table{font-size:13px}td svg{display:none}}
 </style>
-<div id="status" role="status"><div class="wrap" id="stat"></div></div>
+<div id="status" role="status"><div class="wrap" id="stat"></div><div class="wrap" id="neu" hidden>Nach 20 min ohne Bedienung wurden alle Werte zurückgesetzt. Bitte neu eintragen.</div></div>
 <main class="wrap main">
 <section aria-label="Eingaben">
 <h2>Beladung</h2><div id="lade"></div>
@@ -100,6 +100,7 @@ footer{padding:20px 0 32px}footer p{max-width:75ch;margin:0 0 8px}
 <footer><div class="wrap mut">
 <p><strong>Verbindlich sind allein die Daten im Flughandbuch und im aktuellen Wägebericht.</strong> Keine Gewähr für die Ergebnisse.</p>
 <p>Start rechnet mit dem gesamten Tankinhalt. Landung zieht Rollen, Steigflug, Reiseflug sowie An- und Abflug ab, nicht aber Ausweichflug und Reserve. Eine Gepäckgrenze ist nur für D-FF hinterlegt.</p>
+<p>Die Vorgabe für Anlassen und Rollen stammt bei D-BA, D-HA und D-QA aus Handbüchern des Musters. Bei D-WT, D-TR und D-FF ist sie geschätzt. Nach 20 min ohne Bedienung werden alle Eingaben zurückgesetzt.</p>
 </div></footer>
 
 <script src="flotte.js"></script>
@@ -120,6 +121,7 @@ const hmin = k => feld(k + "_h", "h", 1) + feld(k + "_m", "min", 1);
 
 function felder() {
   const f = flz(), a = f.arme;
+  w.rollen ??= String(f.rollen);
   $("lade").innerHTML = zeile("pilot", "Pilot", "", feld("pilot", "kg")) +
     zeile("copilot", "Passagier vorn", "", feld("copilot", "kg")) +
     (a.hinten ? zeile("hinten", "Passagiere hinten", "zusammen", feld("hinten", "kg")) : "") +
@@ -127,7 +129,7 @@ function felder() {
     (a.bag2 ? zeile("bag2", "Gepäck 2", "", feld("bag2", "kg")) : "") +
     zeile("sprit", "Kraftstoff", `${f.tankArt} ${f.tank} l, ${de(f.dichte, 2)} kg/l`, feld("sprit", "l"));
   $("zeit").innerHTML = zeile("reise_h", "Reiseflug", `${de(f.reise, 1)} l/h`, hmin("reise")) +
-    zeile("rollen", "Anlassen, Rollen", "", feld("rollen", "l")) +
+    zeile("rollen", "Anlassen, Rollen", `Vorgabe ${f.rollen} l`, feld("rollen", "l")) +
     zeile("steig_h", "Steigflug", `${f.steig} l/h`, hmin("steig")) +
     zeile("anflug_h", "An- und Abflug", "mind. 10 min", hmin("anflug")) +
     zeile("ausweich_h", "Ausweich&shy;flugplatz", "", hmin("ausweich")) +
@@ -227,7 +229,7 @@ function zeig() {
   chart();
 }
 
-const wahl = b => { id = b.dataset.id; felder(); zeig(); merk(); };
+const wahl = b => { if (b.dataset.id !== id) delete w.rollen; id = b.dataset.id; felder(); zeig(); merk(); };
 $("fleet").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { wahl(b); $("fleet").querySelector("[aria-pressed=true]").focus(); } });
 $("flotte").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { wahl(b); scrollTo(0, 0); } });
 document.querySelector("main").addEventListener("input", ev => { w[ev.target.id] = ev.target.value; zeig(); });
@@ -263,15 +265,28 @@ main.addEventListener("focusout", ev => { if (ev.target.matches("input") && !ev.
 const tanke = l => { w.sprit = String(l).replace(".", ","); $("sprit").value = w.sprit; zeig(); };
 $("voll").onclick = () => tanke(flz().tank);
 $("mind").onclick = () => tanke(Math.ceil(letzte.r.mindest - 1e-6));
-$("reset").onclick = () => { w = { ...LEER }; felder(); zeig(); };
+const leeren = () => { halt(); w = { ...LEER }; felder(); zeig(); };
+$("reset").onclick = () => { $("neu").hidden = true; leeren(); };
+
+// Nach 20 min ohne Bedienung alles leeren, auch wenn das Handy zwischendurch geschlafen hat
+const PAUSE = 20 * 60e3;
+let zuletzt = Date.now();
+const pruef = () => { if (Date.now() - zuletzt < PAUSE) return false; zuletzt = Date.now(); leeren(); $("neu").hidden = false; return true; };
+for (const x of ["pointerdown", "keydown", "input"]) addEventListener(x, ev => {
+  if (pruef()) { ev.preventDefault(); ev.stopPropagation(); return; }
+  zuletzt = Date.now(); if (x === "input") $("neu").hidden = true;
+}, true);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pruef(); });
+for (const x of ["pageshow", "focus"]) addEventListener(x, pruef);
+setInterval(pruef, 5000);
 if (self === top) { $("pdf").hidden = false; $("pdf").onclick = () => print(); }
 
 // Nur das gewählte Flugzeug wird gemerkt, alte Gewichte bewusst nicht
 const merk = () => { try { localStorage.setItem("wb-flugzeug", id); } catch {} };
 try { const g = localStorage.getItem("wb-flugzeug"); if (FLOTTE.some(f => f.id === g)) id = g; } catch {}
 const hot = self.claude?.hot;
-hot?.snapshot?.(() => ({ id, w }));
-const start = d => { if (d?.w && FLOTTE.some(f => f.id === d.id)) { id = d.id; w = d.w; } felder(); zeig(); };
+hot?.snapshot?.(() => ({ id, w, zuletzt }));
+const start = d => { if (d?.w && FLOTTE.some(f => f.id === d.id)) { id = d.id; w = d.w; zuletzt = d.zuletzt || zuletzt; } felder(); zeig(); pruef(); };
 hot?.ready ? hot.ready(start) : start(hot?.data);
 const ro = new ResizeObserver(chart); ro.observe($("chart"));
 }
