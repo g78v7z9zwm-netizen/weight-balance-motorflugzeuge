@@ -1,7 +1,7 @@
 # Weight & Balance Motorflugzeuge
 
 Beladung, Schwerpunkt und Kraftstoffplanung für D-BA, D-HA, D-WT, D-TR, D-FF und D-QA.
-Grundlage ist eine Excel-Tabelle. Kennzeichen sind auf die letzten zwei Buchstaben gekürzt.
+Grundlage sind Flughandbücher und Wägeberichte. Kennzeichen sind auf die letzten zwei Buchstaben gekürzt.
 
 **Verbindlich sind allein Flughandbuch und aktueller Wägebericht.**
 
@@ -18,9 +18,21 @@ https://g78v7z9zwm-netizen.github.io/weight-balance-motorflugzeuge/ aufrufen ode
 | `index.html` | Oberfläche |
 | `test/` | Tests, Aufruf: `node --test test/*.mjs` |
 
-## Abweichungen von der Excel-Tabelle
+## Datenquellen
 
-- **D-TR:** Die Tabelle teilt das Moment der hinteren Passagiere (Zelle E10) durch 1000. Dadurch fehlt es fast ganz im Schwerpunkt. Hier zählt es voll.
-- **Wägedatum:** Bei D-BA, D-HA und D-WT steht "Wägebericht 15.04.2013" neben einem jüngeren Datum in Zelle B6. Verwendet wird das jüngere.
-- **Zusätzlich geprüft:** Landung und Zustand ohne Kraftstoff.
-- Das ausgeblendete Blatt der Tabelle ist nicht übernommen.
+Grenzen, Hebelarme und Wägungen stammen aus den Flughandbüchern und Wägeberichten. Verbrauchswerte stammen aus der früheren Excel-Tabelle.
+
+| Flugzeug | Gegenüber der Excel-Tabelle geändert |
+|---|---|
+| D-BA, D-HA | Schwerpunktgrenzen genauer (vorn 0,787 bis 0,829 m, hinten 0,927 m), Gepäckbereich 2 und Gepäckgrenzen ergänzt |
+| D-WT | Schwerpunktbereich ersetzt, Mindestfluggewicht 405 kg, Gepäck vorn, Sitz- und Gepäckgrenzen ergänzt |
+| D-TR | Schwerpunktgrenzen und Haupttank 110 l laut Handbuch, Gepäck max. 60 kg (aus dem Beladungsdiagramm abgelesen), Moment der hinteren Passagiere zählt voll |
+| D-FF | Wägung 2017 statt 2012, Bereich unter 816 kg ergänzt, Prüfung mit eingefahrenem Fahrwerk |
+| D-QA | vordere Grenze auf den jeweils strengeren Wert gesetzt, Gepäckgrenzen ergänzt |
+
+## Noch offen
+
+- **D-QA:** Das Handbuch beschreibt nur die Benzinversion. Abfluggewicht 1111 kg, Tank, Dichte und Verbrauch der Dieselversion stammen aus der Excel-Tabelle. Zu klären ist auch, ob die Wägung von 2014 nach dem Umbau stattfand.
+- **D-TR:** Die Wägung von 2014 stammt aus der Excel-Tabelle, der Bericht liegt nicht vor.
+- **D-HA:** Der Wägebericht nennt 13,24 l nicht ausfliegbaren Kraftstoff, das Handbuch 6 l.
+- **Anlassen und Rollen:** bei D-WT, D-TR und D-FF geschätzt.

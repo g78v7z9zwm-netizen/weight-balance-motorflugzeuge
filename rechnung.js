@@ -2,7 +2,7 @@
 (function (g) {
   const EPS = 1e-6;
 
-  // Erlaubter x-Bereich (Moment oder Hebelarm) bei einer Masse, sonst null
+  // Erlaubte Hebelarme [vorn, hinten] bei einer Masse, sonst null
   function grenzen(f, kg) {
     const xs = [], p = f.bereich;
     p.forEach(([x1, y1], i) => {
@@ -16,14 +16,13 @@
 
   // Lage eines Beladepunkts: ok | schwer | leicht | vorn | hinten
   function punkt(f, kg, moment) {
-    const arm = moment / kg, x = f.achse === "arm" ? arm : moment, gr = grenzen(f, kg);
+    const arm = moment / kg, gr = grenzen(f, kg);
     let lage = "ok";
     if (kg > f.mtow + EPS) lage = "schwer";
     else if (!gr) lage = "leicht";
-    else if (x < gr[0] - EPS) lage = "vorn";
-    else if (x > gr[1] + EPS) lage = "hinten";
-    const armGrenzen = gr && (f.achse === "arm" ? gr : gr.map(v => v / kg));
-    return { kg, moment, arm, x, lage, armGrenzen };
+    else if (arm < gr[0] - EPS) lage = "vorn";
+    else if (arm > gr[1] + EPS) lage = "hinten";
+    return { kg, moment, arm, x: arm, lage, armGrenzen: gr };
   }
 
   function rechne(f, e) {
@@ -33,7 +32,11 @@
     const zuladung = posten.reduce((s, [, kg]) => s + kg, 0);
     const kg0 = f.leer + zuladung;
     const m0 = f.moment + posten.reduce((s, [k, kg]) => s + kg * a[k], 0);
-    const mitSprit = l => punkt(f, kg0 + l * f.dichte, m0 + l * f.dichte * a.sprit);
+    // Einziehfahrwerk: aus- und eingefahren prüfen, die ungünstigere Lage zählt
+    const mitSprit = l => {
+      const kg = kg0 + l * f.dichte, m = m0 + l * f.dichte * a.sprit, p = punkt(f, kg, m);
+      return p.lage === "ok" && f.einzieh ? (q => q.lage === "ok" ? p : q)(punkt(f, kg, m + f.einzieh)) : p;
+    };
 
     const bedarf = {
       reise: f.reise * n("reise") / 60, rollen: n("rollen"), steig: f.steig * n("steig") / 60,

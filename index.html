@@ -79,6 +79,7 @@ th:first-child,td:first-child{text-align:left;font-family:inherit}td svg{display
 <svg id="chart" role="img"></svg>
 <table><thead><tr><th>Zustand</th><th>Masse kg</th><th>Hebelarm m</th><th>erlaubt m</th><th>Lage</th></tr></thead><tbody id="punkte"></tbody></table>
 <p class="mut" id="daten"></p>
+<p id="unklar" style="background:var(--warn);padding:10px 12px;margin:0;font-size:15px" hidden></p>
 </section>
 </main>
 
@@ -99,8 +100,8 @@ footer{padding:20px 0 32px}footer p{max-width:75ch;margin:0 0 8px}
 </div></section>
 <footer><div class="wrap mut">
 <p><strong>Verbindlich sind allein die Daten im Flughandbuch und im aktuellen Wägebericht.</strong> Keine Gewähr für die Ergebnisse.</p>
-<p>Start rechnet mit dem gesamten Tankinhalt. Landung zieht Rollen, Steigflug, Reiseflug sowie An- und Abflug ab, nicht aber Ausweichflug und Reserve. Eine Gepäckgrenze ist nur für D-FF hinterlegt.</p>
-<p>Die Vorgabe für Anlassen und Rollen stammt bei D-BA, D-HA und D-QA aus Handbüchern des Musters. Bei D-WT, D-TR und D-FF ist sie geschätzt. Nach 20 min ohne Bedienung werden alle Eingaben zurückgesetzt.</p>
+<p>Start rechnet mit dem gesamten Tankinhalt. Landung zieht Rollen, Steigflug, Reiseflug sowie An- und Abflug ab, nicht aber Ausweichflug und Reserve. Bei D-FF wird der Schwerpunkt mit aus- und eingefahrenem Fahrwerk geprüft.</p>
+<p>Die Vorgabe für Anlassen und Rollen stammt bei D-BA und D-HA aus dem Flughandbuch, bei D-QA aus der Handbuch-Ergänzung des Musters. Bei D-WT, D-TR und D-FF ist sie geschätzt. Nach 20 min ohne Bedienung werden alle Eingaben zurückgesetzt.</p>
 </div></footer>
 
 <script src="flotte.js"></script>
@@ -122,11 +123,11 @@ const hmin = k => feld(k + "_h", "h", 1) + feld(k + "_m", "min", 1);
 function felder() {
   const f = flz(), a = f.arme;
   w.rollen ??= String(f.rollen);
-  $("lade").innerHTML = zeile("pilot", "Pilot", "", feld("pilot", "kg")) +
-    zeile("copilot", "Passagier vorn", "", feld("copilot", "kg")) +
+  $("lade").innerHTML = zeile("pilot", "Pilot", f.pilotMin ? `${f.pilotMin} bis ${f.max.sitz} kg` : "", feld("pilot", "kg")) +
+    zeile("copilot", "Passagier vorn", f.max.sitz ? `max. ${f.max.sitz} kg` : "", feld("copilot", "kg")) +
     (a.hinten ? zeile("hinten", "Passagiere hinten", "zusammen", feld("hinten", "kg")) : "") +
-    zeile("bag1", a.bag2 ? "Gepäck 1" : "Gepäck", f.bagMax ? `max. ${f.bagMax} kg` : "", feld("bag1", "kg")) +
-    (a.bag2 ? zeile("bag2", "Gepäck 2", "", feld("bag2", "kg")) : "") +
+    zeile("bag1", f.namen?.bag1 || (a.bag2 ? "Gepäck 1" : "Gepäck"), `max. ${f.max.bag1} kg`, feld("bag1", "kg")) +
+    (a.bag2 ? zeile("bag2", f.namen?.bag2 || "Gepäck 2", `max. ${f.max.bag2} kg` + (f.max.bag ? `, zusammen ${f.max.bag} kg` : ""), feld("bag2", "kg")) : "") +
     zeile("sprit", "Kraftstoff", `${f.tankArt} ${f.tank} l, ${de(f.dichte, 2)} kg/l`, feld("sprit", "l"));
   $("zeit").innerHTML = zeile("reise_h", "Reiseflug", `${de(f.reise, 1)} l/h`, hmin("reise")) +
     zeile("rollen", "Anlassen, Rollen", `Vorgabe ${f.rollen} l`, feld("rollen", "l")) +
@@ -170,11 +171,10 @@ function chart() {
   const [x0, x1] = rand(xs), [y0, y1] = rand(ys);
   const X = v => L + (v - x0) / (x1 - x0) * (B - L - R), Y = v => H - U - (v - y0) / (y1 - y0) * (H - U - O);
   const ticks = (a, b, n) => { const roh = (b - a) / n, z = 10 ** Math.floor(Math.log10(roh)), st = [1, 2, 5, 10].find(k => k * z >= roh) * z, o = []; for (let v = Math.ceil(a / st) * st; v <= b; v += st) o.push(v); return o; };
-  const mom = f.achse === "moment";
   s.setAttribute("aria-label", `Beladediagramm ${f.id}: Start ${de(r.start.kg)} kg, ${LAGE[r.start.lage]}`);
   s.innerHTML = ticks(y0, y1, 6).map(v => `<line x1="${L}" x2="${B - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${L - 7}" y="${Y(v) + 4}" text-anchor="end">${de(v)}</text>`).join("") +
-    ticks(x0, x1, B < 500 ? 4 : 7).map(v => `<line y1="${O}" y2="${H - U}" x1="${X(v)}" x2="${X(v)}" stroke="var(--line)"/><text x="${X(v)}" y="${H - U + 18}" text-anchor="middle">${mom ? de(v) : de(v, 2)}</text>`).join("") +
-    `<text x="${B - R}" y="${H - 6}" text-anchor="end">${mom ? "Moment (mkp)" : "Hebelarm (m)"}</text><text x="${L}" y="${H - 6}">Senkrecht: Masse (kg)</text>` +
+    ticks(x0, x1, B < 500 ? 4 : 7).map(v => `<line y1="${O}" y2="${H - U}" x1="${X(v)}" x2="${X(v)}" stroke="var(--line)"/><text x="${X(v)}" y="${H - U + 18}" text-anchor="middle">${de(v, 2)}</text>`).join("") +
+    `<text x="${B - R}" y="${H - 6}" text-anchor="end">Hebelarm (m)</text><text x="${L}" y="${H - 6}">Senkrecht: Masse (kg)</text>` +
     `<polygon points="${f.bereich.map(p => X(p[0]) + "," + Y(p[1])).join(" ")}" fill="var(--env)" stroke="var(--ok)" stroke-width="2" stroke-linejoin="round" fill-opacity=".8"/>` +
     `<line x1="${L}" x2="${B - R}" y1="${Y(f.mtow)}" y2="${Y(f.mtow)}" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${L + 5}" y="${Y(f.mtow) + 17}" style="fill:var(--bad)">max. ${de(f.mtow)} kg</text>` +
     `<polyline points="${ps.map(p => X(p.x) + "," + Y(p.kg)).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="1.5"/>` +
@@ -190,7 +190,12 @@ function zeig() {
   if (st.lage === "schwer") bad.push(`${de(Math.ceil((st.kg - f.mtow) * 10 - 1e-6) / 10, 1)} kg über dem max. Abfluggewicht`);
   else if (st.lage !== "ok") bad.push(`Start: ${LAGE[st.lage]}`);
   if (e.sprit > f.tank) bad.push(`Tank fasst nur ${f.tank} l`);
-  if (f.bagMax && e.bag1 > f.bagMax) bad.push(`Gepäck über ${f.bagMax} kg`);
+  const zuviel = [];
+  for (const k of ["bag1", "bag2"]) if (e[k] > f.max[k]) zuviel.push(`${f.namen?.[k] || (f.arme.bag2 ? "Gepäck " + k[3] : "Gepäck")}: höchstens ${f.max[k]} kg`);
+  if (f.max.bag && (e.bag1 || 0) + (e.bag2 || 0) > f.max.bag) zuviel.push(`Gepäck zusammen: höchstens ${f.max.bag} kg`);
+  if (f.max.sitz && Math.max(e.pilot, e.copilot) > f.max.sitz) zuviel.push(`Je Sitz höchstens ${f.max.sitz} kg`);
+  if (f.pilotMin && e.pilot && e.pilot < f.pilotMin) zuviel.push(`Pilot: mindestens ${f.pilotMin} kg`);
+  bad.push(...zuviel);
   if (e.sprit && r.extra < -0.005) bad.push(`Kraftstoff: ${de(Math.ceil(-r.extra * 10 - 1e-6) / 10, 1)} l zu wenig`);
   // Zu schwer betrifft Landung/ohne Kraftstoff nur, wenn der Start es ohnehin meldet
   if (r.landung.lage !== "ok" && r.landung.lage !== "schwer" && st.lage !== r.landung.lage) bad.push(`Landung: ${LAGE[r.landung.lage]}`);
@@ -200,7 +205,7 @@ function zeig() {
   if (!e.reise) warn.push("Reiseflug fehlt, Kraftstoffbedarf ist unvollständig");
   const fehlt = [!e.pilot && "Pilot", !e.sprit && "Kraftstoff"].filter(Boolean);
   let kl = "ok", titel = `${f.id}: Beladung und Kraftstoff passen`, liste = [];
-  if (fehlt.length && !falsch.length && st.lage !== "schwer" && !(e.sprit > f.tank) && !(f.bagMax && e.bag1 > f.bagMax)) { kl = ""; titel = `${f.id}: noch eintragen: ${fehlt.join(" und ")}`; }
+  if (fehlt.length && !falsch.length && st.lage !== "schwer" && !(e.sprit > f.tank) && !zuviel.length) { kl = ""; titel = `${f.id}: noch eintragen: ${fehlt.join(" und ")}`; }
   else if (bad.length) { kl = "bad"; titel = `${f.id}: so nicht fliegen`; liste = bad.concat(warn); }
   else if (warn.length) { kl = "warn"; titel = `${f.id}: Beladung im erlaubten Bereich, bitte beachten`; liste = warn; }
   $("status").className = kl;
@@ -213,6 +218,7 @@ function zeig() {
   $("punkte").innerHTML = [["start", "Start", st], ["landung", "Landung", r.landung], ["ohne", "Ohne Kraftstoff", r.ohne]].map(([k, n, p]) =>
     `<tr><td><svg viewBox="-13 -13 26 26" aria-hidden="true">${form(k, 0, 0, farbe(p))}</svg>${n}</td><td>${de(p.kg, 1)}</td><td>${de(p.arm, 3)}</td><td>${p.armGrenzen ? de(p.armGrenzen[0], 2) + "–" + de(p.armGrenzen[1], 2) : "–"}</td><td class="${p.lage === "ok" ? "gut" : "weh"}">${LAGE[p.lage]}</td></tr>`).join("");
   $("daten").textContent = `Leergewicht ${de(f.leer, 1)} kg bei ${de(f.moment / f.leer, 3)} m, Wägung ${f.waegung}. Max. Abfluggewicht ${de(f.mtow)} kg.` + (f.hinweis ? ` ${f.hinweis}.` : "");
+  $("unklar").hidden = !f.unklar; $("unklar").textContent = f.unklar ? "Noch offen: " + f.unklar : "";
   const z = (n, v, c = "") => `<div class="row"><span>${n}</span><span class="num ${c}">${v}</span></div>`;
   $("bilanz").innerHTML = z("Mindestbedarf", de(r.mindest, 1) + " l") + z("Im Tank", `${de(e.sprit, 1)} l, ${hm(r.vorratMin)}`) +
     z("Extra", e.sprit ? `${de(r.extra, 1)} l${r.extra > 0 ? ", " + hm(r.extra / f.reise * 60) : ""}` : "–", e.sprit ? (r.extra < -0.005 ? "weh" : "gut") : "") +
