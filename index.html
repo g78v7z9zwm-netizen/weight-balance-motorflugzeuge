@@ -18,7 +18,7 @@ button,input{font-size:16px;color:inherit}button{font-family:inherit;cursor:poin
 .wrap{max-width:1240px;margin:0 auto;padding:0 16px}
 h2{font-size:20px;line-height:1.2;margin:0 0 10px}.mut{color:var(--mut);font-size:14px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-@media print{:root{color-scheme:light}header button,.fleet,.btns,.flotte{display:none!important}header{color:#000!important;background:none!important}body{font-size:12px}.main{display:grid!important;grid-template-columns:1fr 1fr!important}section{break-inside:avoid}#status,svg *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+@media print{.st span{display:none!important}:root{color-scheme:light}header button,.fleet,.btns,.flotte{display:none!important}header{color:#000!important;background:none!important}body{font-size:12px}.main{display:grid!important;grid-template-columns:1fr 1fr!important}section{break-inside:avoid}#status,svg *{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -48,9 +48,12 @@ h1{font-size:clamp(20px,4vw,30px);line-height:1.1;margin:0}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
 .row label,.row>span:first-child{line-height:1.25}.row small{display:block;color:var(--mut);font-size:13px}
 .f{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--mut)}
-.f input{width:4.8em;height:44px;text-align:right;border:2px solid var(--line);border-radius:8px;background:var(--fld);padding:0 8px;color:var(--ink)}
+.st{display:flex}.st span{display:grid;width:34px;flex:none}
+.st button{border:2px solid var(--line);border-left:0;background:var(--bg);color:var(--mag);padding:0;font-size:11px;line-height:1;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.st button:first-child{border-radius:0 8px 0 0;border-bottom-width:1px}.st button:last-child{border-radius:0 0 8px 0;border-top-width:1px}.st button:active{background:var(--mag);color:var(--on)}
+.f input{width:4.4em;height:48px;text-align:right;border:2px solid var(--line);border-radius:8px 0 0 8px;background:var(--fld);padding:0 8px;color:var(--ink)}
 .f input:focus{border-color:var(--mag)}.f input[aria-invalid=true]{border-color:var(--bad)}.f i{font-style:normal;width:1.9em}
-.f input.k{width:3.6em}.f i.k{width:auto}
+.f input.k{width:2.7em}.f i.k{width:auto}
 .btns{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 24px}.btns button{background:none;border:1px solid var(--mag);color:var(--mag);border-radius:999px;min-height:44px;padding:0 14px;font-size:14px;font-weight:700}
 .zwei{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 12px}.zwei div{line-height:1.2}
 .zwei b{display:block;font:700 clamp(20px,2.6vw,28px) "B612 Mono",monospace}.zwei span{font-size:13px;color:var(--mut)}
@@ -110,7 +113,7 @@ const LAGE = { ok: "im Bereich", schwer: "zu schwer", leicht: "zu leicht", vorn:
 let id = FLOTTE[0].id, w = { ...LEER };            // w: Eingaben als Text
 const flz = () => FLOTTE.find(f => f.id === id);
 
-const feld = (k, einheit, kurz) => `<input id="${k}" class="${kurz ? "k" : ""}" inputmode="decimal" autocomplete="off" aria-label="${k}"><i class="${kurz ? "k" : ""}">${einheit}</i>`;
+const feld = (k, einheit, kurz) => `<span class="st"><input id="${k}" class="${kurz ? "k" : ""}" inputmode="decimal" autocomplete="off" aria-label="${k}"><span><button type="button" tabindex="-1" data-k="${k}" data-r="1" aria-label="mehr">▲</button><button type="button" tabindex="-1" data-k="${k}" data-r="-1" aria-label="weniger">▼</button></span></span><i class="${kurz ? "k" : ""}">${einheit}</i>`;
 const zeile = (k, name, klein, felder) => `<div class="row"><label for="${k}">${name}${klein ? `<small>${klein}</small>` : ""}</label><span class="f">${felder}</span></div>`;
 const hmin = k => feld(k + "_h", "h", 1) + feld(k + "_m", "min", 1);
 
@@ -129,9 +132,9 @@ function felder() {
     zeile("ausweich_h", "Ausweichflugplatz", "", hmin("ausweich")) +
     zeile("reserve_h", "Reserve", "mind. 30 min", hmin("reserve"));
   document.querySelectorAll("main input").forEach(e => {
-    e.value = w[e.id] || "";
+    e.value = w[e.id] || "0";
     const name = e.closest(".row").querySelector("label").firstChild.textContent;
-    e.setAttribute("aria-label", name + " in " + e.nextElementSibling.textContent);
+    e.setAttribute("aria-label", name + " in " + e.parentElement.nextElementSibling.textContent);
   });
 }
 
@@ -227,6 +230,36 @@ const wahl = b => { id = b.dataset.id; felder(); zeig(); merk(); };
 $("fleet").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { wahl(b); $("fleet").querySelector("[aria-pressed=true]").focus(); } });
 $("flotte").addEventListener("click", ev => { const b = ev.target.closest("button"); if (b) { wahl(b); scrollTo(0, 0); } });
 document.querySelector("main").addEventListener("input", ev => { w[ev.target.id] = ev.target.value; zeig(); });
+
+// Pfeile: gedrückt halten läuft weiter. Minuten laufen in die Stunden über.
+const setz = (k, v) => { w[k] = String(v).replace(".", ","); $(k).value = w[k]; };
+function schritt(k, r) {
+  const v = zahl(w[k]) || 0, m = k.match(/(.*)_m$/);
+  if (m) {
+    const s = k === "steig_m" ? 1 : 5, h = m[1] + "_h";
+    const ges = Math.max(0, (zahl(w[h]) || 0) * 60 + (r > 0 ? Math.floor(v / s + 1e-6) + 1 : Math.ceil(v / s - 1e-6) - 1) * s);
+    setz(h, Math.floor(ges / 60)); setz(k, Math.round(ges % 60));
+  } else {
+    const neu = Math.max(0, r > 0 ? Math.floor(v) + 1 : Math.ceil(v) - 1);
+    setz(k, k === "sprit" && r > 0 ? Math.min(neu, Math.max(v, flz().tank)) : neu);
+  }
+  zeig();
+}
+let uhr;
+const halt = () => clearTimeout(uhr);
+const main = document.querySelector("main");
+main.addEventListener("pointerdown", ev => {
+  const b = ev.target.closest("[data-k]"); if (!b || ev.button) return;
+  const { k, r } = b.dataset; halt();
+  let n = 0; const los = () => { schritt(k, +r); uhr = setTimeout(los, n++ ? (n > 15 ? 40 : 100) : 450); }; los();
+});
+for (const x of ["pointerup", "pointercancel", "blur"]) addEventListener(x, halt);
+main.addEventListener("pointerout", ev => { if (ev.target.closest("[data-k]")) halt(); });
+main.addEventListener("contextmenu", ev => { if (ev.target.closest("[data-k]")) ev.preventDefault(); });
+main.addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (b && !ev.detail) schritt(b.dataset.k, +b.dataset.r); });
+main.addEventListener("keydown", ev => { if (ev.target.matches("input") && /^Arrow(Up|Down)$/.test(ev.key)) { ev.preventDefault(); schritt(ev.target.id, ev.key === "ArrowUp" ? 1 : -1); } });
+main.addEventListener("focusin", ev => { if (ev.target.matches("input")) ev.target.select(); });
+main.addEventListener("focusout", ev => { if (ev.target.matches("input") && !ev.target.value.trim()) setz(ev.target.id, 0); });
 const tanke = l => { w.sprit = String(l).replace(".", ","); $("sprit").value = w.sprit; zeig(); };
 $("voll").onclick = () => tanke(flz().tank);
 $("mind").onclick = () => tanke(Math.ceil(letzte.r.mindest - 1e-6));
