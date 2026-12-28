@@ -40,6 +40,7 @@ h1{font-size:clamp(20px,4vw,30px);line-height:1.1;margin:0}
 
 <style>
 #status{padding:12px 0;background:var(--fld);border-bottom:1px solid var(--line)}
+@media(max-width:600px){#status{min-height:74px}}
 #status b{font-size:20px;line-height:1.25;display:block}#status ul{margin:4px 0 0;padding-left:20px}
 #status.ok{background:var(--ok);color:var(--on)}#status.bad{background:var(--bad);color:var(--on)}#status.warn{background:var(--warn)}
 .main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px 36px;padding-top:20px;padding-bottom:24px}
@@ -250,11 +251,10 @@ const halt = () => clearTimeout(uhr);
 const main = document.querySelector("main");
 main.addEventListener("pointerdown", ev => {
   const b = ev.target.closest("[data-k]"); if (!b || ev.button) return;
-  const { k, r } = b.dataset; halt();
+  const { k, r } = b.dataset; halt(); try { b.setPointerCapture(ev.pointerId); } catch {}
   let n = 0; const los = () => { schritt(k, +r); uhr = setTimeout(los, n++ ? (n > 15 ? 40 : 100) : 450); }; los();
 });
 for (const x of ["pointerup", "pointercancel", "blur"]) addEventListener(x, halt);
-main.addEventListener("pointerout", ev => { if (ev.target.closest("[data-k]")) halt(); });
 main.addEventListener("contextmenu", ev => { if (ev.target.closest("[data-k]")) ev.preventDefault(); });
 main.addEventListener("click", ev => { const b = ev.target.closest("[data-k]"); if (b && !ev.detail) schritt(b.dataset.k, +b.dataset.r); });
 main.addEventListener("keydown", ev => { if (ev.target.matches("input") && /^Arrow(Up|Down)$/.test(ev.key)) { ev.preventDefault(); schritt(ev.target.id, ev.key === "ArrowUp" ? 1 : -1); } });
