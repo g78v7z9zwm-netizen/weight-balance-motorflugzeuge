@@ -35,6 +35,10 @@ test("D-FF: eingefahrenes Fahrwerk verschiebt den Schwerpunkt nach hinten", () =
   assert.equal(WB.rechne(x, {}).start.lage, "hinten");
   assert.equal(WB.rechne({ ...x, einzieh: 0 }, {}).start.lage, "ok");
 });
+test("D-QA: Tank, Dichte und Grenzen laut Diesel-Anhang und Handbuch", () => {
+  const q = f("D-QA"), r = WB.rechne(q, { sprit: 168.8 }); nah(r.start.kg, 802.4 + 141.792);
+  nah(WB.grenzen(q, 2450 * 0.453592 - 0.31)[0], 1.016, 0.001); nah(WB.grenzen(q, 2200 * 0.453592)[0], 37.5 * 0.0254, 0.001);
+});
 test("Eckpunkte des Bereichs gelten als innerhalb", () => {
   for (const a of FLOTTE) for (const [x, kg] of a.bereich) assert.equal(WB.punkt(a, kg, x * kg).lage, "ok", `${a.id} ${x}/${kg}`);
 });

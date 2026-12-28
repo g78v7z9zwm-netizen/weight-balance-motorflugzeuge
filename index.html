@@ -101,7 +101,7 @@ footer{padding:20px 0 32px}footer p{max-width:75ch;margin:0 0 8px}
 <footer><div class="wrap mut">
 <p><strong>Verbindlich sind allein die Daten im Flughandbuch und im aktuellen Wägebericht.</strong> Keine Gewähr für die Ergebnisse.</p>
 <p>Start rechnet mit dem gesamten Tankinhalt. Landung zieht Rollen, Steigflug, Reiseflug sowie An- und Abflug ab, nicht aber Ausweichflug und Reserve. Bei D-FF wird der Schwerpunkt mit aus- und eingefahrenem Fahrwerk geprüft.</p>
-<p>Die Vorgabe für Anlassen und Rollen stammt bei D-BA und D-HA aus dem Flughandbuch, bei D-QA aus der Handbuch-Ergänzung des Musters. Bei D-WT, D-TR und D-FF ist sie geschätzt. Nach 20 min ohne Bedienung werden alle Eingaben zurückgesetzt.</p>
+<p>Die Vorgabe für Anlassen und Rollen stammt bei D-BA, D-HA und D-QA aus dem Flughandbuch. Bei D-WT, D-TR und D-FF ist sie geschätzt. Nach 20 min ohne Bedienung werden alle Eingaben zurückgesetzt.</p>
 </div></footer>
 
 <script src="flotte.js"></script>
@@ -110,6 +110,7 @@ footer{padding:20px 0 32px}footer p{max-width:75ch;margin:0 0 8px}
 {
 const $ = id => document.getElementById(id);
 const de = (v, n = 0) => (Math.abs(v) < 0.5 * 10 ** -n ? 0 : v).toLocaleString("de-DE", { minimumFractionDigits: n, maximumFractionDigits: n });
+const zl = v => v.toLocaleString("de-DE");
 const hm = min => { const m = Math.floor(min + 1e-6); return Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0") + " h"; };
 const LEER = { anflug_m: "10", reserve_m: "30" };
 const LAGE = { ok: "im Bereich", schwer: "zu schwer", leicht: "zu leicht", vorn: "zu weit vorn", hinten: "zu weit hinten" };
@@ -128,10 +129,10 @@ function felder() {
     (a.hinten ? zeile("hinten", "Passagiere hinten", "zusammen", feld("hinten", "kg")) : "") +
     zeile("bag1", f.namen?.bag1 || (a.bag2 ? "Gepäck 1" : "Gepäck"), `max. ${f.max.bag1} kg`, feld("bag1", "kg")) +
     (a.bag2 ? zeile("bag2", f.namen?.bag2 || "Gepäck 2", `max. ${f.max.bag2} kg` + (f.max.bag ? `, zusammen ${f.max.bag} kg` : ""), feld("bag2", "kg")) : "") +
-    zeile("sprit", "Kraftstoff", `${f.tankArt} ${f.tank} l, ${de(f.dichte, 2)} kg/l`, feld("sprit", "l"));
+    zeile("sprit", "Kraftstoff", `${f.tankArt} ${zl(f.tank)} l, ${de(f.dichte, 2)} kg/l`, feld("sprit", "l"));
   $("zeit").innerHTML = zeile("reise_h", "Reiseflug", `${de(f.reise, 1)} l/h`, hmin("reise")) +
     zeile("rollen", "Anlassen, Rollen", `Vorgabe ${f.rollen} l`, feld("rollen", "l")) +
-    zeile("steig_h", "Steigflug", `${f.steig} l/h`, hmin("steig")) +
+    zeile("steig_h", "Steigflug", `${zl(f.steig)} l/h`, hmin("steig")) +
     zeile("anflug_h", "An- und Abflug", "mind. 10 min", hmin("anflug")) +
     zeile("ausweich_h", "Ausweich&shy;flugplatz", "", hmin("ausweich")) +
     zeile("reserve_h", "Reserve", "mind. 30 min", hmin("reserve"));
@@ -189,7 +190,7 @@ function zeig() {
   const st = r.start;
   if (st.lage === "schwer") bad.push(`${de(Math.ceil((st.kg - f.mtow) * 10 - 1e-6) / 10, 1)} kg über dem max. Abfluggewicht`);
   else if (st.lage !== "ok") bad.push(`Start: ${LAGE[st.lage]}`);
-  if (e.sprit > f.tank) bad.push(`Tank fasst nur ${f.tank} l`);
+  if (e.sprit > f.tank) bad.push(`Tank fasst nur ${zl(f.tank)} l`);
   const zuviel = [];
   for (const k of ["bag1", "bag2"]) if (e[k] > f.max[k]) zuviel.push(`${f.namen?.[k] || (f.arme.bag2 ? "Gepäck " + k[3] : "Gepäck")}: höchstens ${f.max[k]} kg`);
   if (f.max.bag && (e.bag1 || 0) + (e.bag2 || 0) > f.max.bag) zuviel.push(`Gepäck zusammen: höchstens ${f.max.bag} kg`);

@@ -20,7 +20,7 @@ https://g78v7z9zwm-netizen.github.io/weight-balance-motorflugzeuge/ aufrufen ode
 
 ## Datenquellen
 
-Grenzen, Hebelarme und Wägungen stammen aus den Flughandbüchern und Wägeberichten. Verbrauchswerte stammen aus der früheren Excel-Tabelle.
+Grenzen, Hebelarme und Wägungen stammen aus den Flughandbüchern und Wägeberichten. Verbrauchswerte stammen außer bei D-QA aus der früheren Excel-Tabelle.
 
 | Flugzeug | Gegenüber der Excel-Tabelle geändert |
 |---|---|
@@ -28,11 +28,11 @@ Grenzen, Hebelarme und Wägungen stammen aus den Flughandbüchern und Wägeberic
 | D-WT | Schwerpunktbereich ersetzt, Mindestfluggewicht 405 kg, Gepäck vorn, Sitz- und Gepäckgrenzen ergänzt |
 | D-TR | Schwerpunktgrenzen und Haupttank 110 l laut Handbuch, Gepäck max. 60 kg (aus dem Beladungsdiagramm abgelesen), Moment der hinteren Passagiere zählt voll |
 | D-FF | Wägung 2017 statt 2012, Bereich unter 816 kg ergänzt, Prüfung mit eingefahrenem Fahrwerk |
-| D-QA | vordere Grenze auf den jeweils strengeren Wert gesetzt, Gepäckgrenzen ergänzt |
+| D-QA | Werte aus dem Diesel-Anhang (TAE 125-02-114): ausfliegbar 168,8 l statt 182 l, Dichte 0,84 kg/l, Verbrauch 22,1 und 33,6 l/h, Gepäckgrenzen. Schwerpunktgrenzen aus dem Flughandbuch |
 
 ## Noch offen
 
-- **D-QA:** Das Handbuch beschreibt nur die Benzinversion. Abfluggewicht 1111 kg, Tank, Dichte und Verbrauch der Dieselversion stammen aus der Excel-Tabelle. Zu klären ist auch, ob die Wägung von 2014 nach dem Umbau stattfand.
+- **D-QA:** Abfluggewicht 1111 kg gilt ohne Umrüstsatz MK172-72-01, mit ihm wären es 1157 kg. Das Leermoment stammt aus der Wägung von 2014, im Diesel-Anhang ist nur das Leergewicht (802 kg) eingetragen.
 - **D-TR:** Die Wägung von 2014 stammt aus der Excel-Tabelle, der Bericht liegt nicht vor.
 - **D-HA:** Der Wägebericht nennt 13,24 l nicht ausfliegbaren Kraftstoff, das Handbuch 6 l.
 - **Anlassen und Rollen:** bei D-WT, D-TR und D-FF geschätzt.

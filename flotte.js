@@ -29,10 +29,11 @@
       tank: 182, tankArt: "ausfliegbar", dichte: 0.72, reise: 35, steig: 45, rollen: 5,
       bereich: [[2.03, 700], [2.03, 816], [2.08, 1043], [2.22, 1199], [2.36, 1199], [2.36, 700]] },
     { id: "D-QA", typ: "Cessna C172R Diesel", waegung: "20.05.2014", leer: 802.4, moment: 802.4 * 1.037, mtow: 1111,
-      arme: { vorn: 0.94, hinten: 1.854, sprit: 1.219, bag1: 2.413, bag2: 3.124 }, max: { bag1: 54, bag2: 22, bag: 54 },
-      tank: 182, tankArt: "maximal", dichte: 0.82, reise: 22, steig: 30, rollen: 4,
-      unklar: "Der Diesel-Anhang zum Flughandbuch liegt nicht vor. Abfluggewicht, Tank und Wägung sind deshalb nicht bestätigt.",
-      // Jeweils die strengere vordere Grenze aus Handbuch (Benzinversion) und Excel-Tabelle
-      bereich: [[0.889, 630], [0.889, 875], [1.04, 1111], [1.2, 1111], [1.2, 630]] }
+      arme: { vorn: 0.94, hinten: 1.854, sprit: 1.219, bag1: 2.413, bag2: 3.124 }, max: { bag1: 54, bag2: 23, bag: 54 },
+      tank: 168.8, tankArt: "ausfliegbar", dichte: 0.84, reise: 22.1, steig: 33.6, rollen: 4,
+      hinweis: "Reiseflug mit 70 % Leistung, Steigflug mit Vollgas",
+      // Diesel-Anhang TAE 125-02-114. Grenzen: 35,0 in bis 1950 lb, linear bis 41,0 in bei 2550 lb, hier bei 1111 kg gekappt.
+      // Achtung: Die kg-Skala in Abb. 6-7 und 6-8 des Handbuchs passt nicht zur lb-Skala.
+      bereich: [[0.889, 630], [0.889, 884.5], [1.016, 1111], [1.201, 1111], [1.201, 630]] }
   ];
 })(globalThis);
