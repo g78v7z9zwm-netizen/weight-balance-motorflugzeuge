@@ -39,10 +39,16 @@ test("D-QA: Tank, Dichte und Grenzen laut Diesel-Anhang und Handbuch", () => {
   const q = f("D-QA"), r = WB.rechne(q, { sprit: 168.8 }); nah(r.start.kg, 802.4 + 141.792);
   nah(WB.grenzen(q, 2450 * 0.453592 - 0.31)[0], 1.016, 0.001); nah(WB.grenzen(q, 2200 * 0.453592)[0], 37.5 * 0.0254, 0.001);
 });
+test("Sichere Flugzeit: D-BA voll, 2 h Reise ergibt 3:24 h, längere Reserve verkürzt sie", () => {
+  const e = { reise: 120, rollen: 3, anflug: 10, reserve: 30, sprit: 93 };
+  assert.equal(Math.floor(WB.rechne(f("D-BA"), e).sicherMin), 204);
+  assert.equal(Math.floor(WB.rechne(f("D-BA"), { ...e, reserve: 45 }).sicherMin), 189);
+  assert.equal(WB.rechne(f("D-BA"), { ...e, sprit: 0 }).sicherMin, 0);
+});
 test("Eckpunkte des Bereichs gelten als innerhalb", () => {
   for (const a of FLOTTE) for (const [x, kg] of a.bereich) assert.equal(WB.punkt(a, kg, x * kg).lage, "ok", `${a.id} ${x}/${kg}`);
 });
 test("Kraftstoffbedarf und sichere Flugzeit", () => {
   const r = WB.rechne(f("D-BA"), { reise: 120, rollen: 3, steig: 10, anflug: 10, ausweich: 30, reserve: 30, sprit: 92 });
-  nah(r.mindest, 46 + 3 + 5 + 3.8333 + 11.5 + 11.5); nah(r.sicherMin, 210); nah(r.verbrauch, 57.8333);
+  nah(r.mindest, 46 + 3 + 5 + 3.8333 + 11.5 + 11.5); nah(r.sicherMin, 140 + (92 - 80.8333) / 23 * 60); nah(r.summeMin, 200); nah(r.verbrauch, 57.8333);
 });

@@ -44,14 +44,15 @@
     };
     const mindest = Object.values(bedarf).reduce((s, v) => s + v, 0);
     const verbrauch = bedarf.reise + bedarf.rollen + bedarf.steig + bedarf.anflug;
-    const sprit = n("sprit");
+    const sprit = n("sprit"), geplant = n("reise") + n("steig") + n("anflug");
     return {
       zuladung, bedarf, mindest, verbrauch,
       start: mitSprit(sprit), landung: mitSprit(Math.max(0, sprit - verbrauch)), ohne: mitSprit(0),
       frei: f.mtow - kg0 - sprit * f.dichte,
       extra: sprit - mindest,
-      vorratMin: sprit / f.reise * 60,
-      sicherMin: Math.max(0, sprit / f.reise * 60 - 30),
+      // Sichere Flugzeit: geplante Zeit plus Extra im Reiseflug. Rollen, Ausweichflug und Reserve bleiben unangetastet.
+      geplantMin: geplant, summeMin: geplant + n("ausweich") + n("reserve"),
+      sicherMin: Math.max(0, geplant + (sprit - mindest) / f.reise * 60),
       spritMax: Math.max(0, Math.min(f.tank, (f.mtow - kg0) / f.dichte)),
       kg0
     };

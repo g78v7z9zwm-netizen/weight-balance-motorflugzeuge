@@ -55,6 +55,11 @@ h1{font-size:clamp(20px,4vw,30px);line-height:1.1;margin:0}
 .f input{width:4.4em;height:48px;text-align:right;border:2px solid var(--line);border-radius:8px 0 0 8px;background:var(--fld);padding:0 8px;color:var(--ink)}
 .f input:focus{border-color:var(--mag)}.f input[aria-invalid=true]{border-color:var(--bad)}.f i{font-style:normal;width:1.9em}
 .f input.k{width:2.7em}.f i.k{width:auto}
+.plan .row{grid-template-columns:minmax(0,1fr) 206px 52px;gap:4px 8px}.plan .row:has(.breit){grid-template-columns:minmax(0,1fr) auto}.plan .f{justify-content:flex-end}.plan .f i.k:last-child{width:26px}
+.plan .num{text-align:right;white-space:nowrap}.plan .f.breit i{display:none}
+.plan .kopf{color:var(--mut);font-size:13px;padding:0 0 4px}.plan .kopf span{text-align:right}
+.plan .summe{border-top:2px solid var(--ink);font-weight:700}.plan .summe small{font-weight:400}
+@media(max-width:420px){.plan .row{grid-template-columns:minmax(0,1fr) 192px 46px;gap:4px 6px;font-size:15px}.plan #bilanz .row{grid-template-columns:minmax(0,1fr) 64px 46px}.plan .f{gap:4px}.plan .f i.k:last-child{width:25px}}
 .btns{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 24px}.btns button[aria-pressed=true]{background:var(--mag);color:var(--on)}
 .btns button{background:none;border:1px solid var(--mag);color:var(--mag);border-radius:999px;min-height:44px;padding:0 14px;font-size:14px;font-weight:700}
 .zwei{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 12px}.zwei div{line-height:1.2}
@@ -72,8 +77,7 @@ th:first-child,td:first-child{text-align:left;font-family:inherit}td svg{display
 <section aria-label="Eingaben">
 <h2>Beladung</h2><div id="lade"></div>
 <div class="btns"><button type="button" id="voll">Volltanken</button><button type="button" id="mind">Mindestbedarf tanken</button></div>
-<h2>Flugzeiten und Kraftstoff</h2><div id="zeit"></div>
-<div id="bilanz" style="padding-top:14px"></div>
+<h2>Flugzeiten und Kraftstoff</h2><div class="plan"><div class="row kopf"><span></span><span>Zeit</span><span>Liter</span></div><div id="zeit"></div><div id="bilanz"></div></div>
 </section>
 <section aria-label="Ergebnis">
 <h2 id="kopf"></h2><div class="zwei" id="zahlen"></div>
@@ -101,7 +105,7 @@ footer{padding:20px 0 32px}footer p{max-width:75ch;margin:0 0 8px}
 </div></section>
 <footer><div class="wrap mut">
 <p><strong>Verbindlich sind allein die Daten im Flughandbuch und im aktuellen Wägebericht.</strong> Keine Gewähr für die Ergebnisse.</p>
-<p>Start rechnet mit dem gesamten Tankinhalt. Landung zieht Rollen, Steigflug, Reiseflug sowie An- und Abflug ab, nicht aber Ausweichflug und Reserve. Bei D-FF wird der Schwerpunkt mit aus- und eingefahrenem Fahrwerk geprüft.</p>
+<p>Start rechnet mit dem gesamten Tankinhalt. Landung zieht Rollen, Steigflug, Reiseflug sowie An- und Abflug ab, nicht aber Ausweichflug und Reserve. Die sichere Flugzeit ist die geplante Flugzeit (Steigflug, Reiseflug, An- und Abflug) plus Extra-Kraftstoff im Reiseflug. Ausweichflug und Reserve bleiben dabei unangetastet. Bei D-FF wird der Schwerpunkt mit aus- und eingefahrenem Fahrwerk geprüft.</p>
 <p>Die Vorgabe für Anlassen und Rollen stammt bei D-BA, D-HA und D-QA aus dem Flughandbuch. Bei D-WT, D-TR und D-FF ist sie geschätzt. Nach 20 min ohne Bedienung werden alle Eingaben zurückgesetzt.</p>
 </div></footer>
 
@@ -131,12 +135,13 @@ function felder() {
     zeile("bag1", f.namen?.bag1 || (a.bag2 ? "Gepäck 1" : "Gepäck"), `max. ${f.max.bag1} kg`, feld("bag1", "kg")) +
     (a.bag2 ? zeile("bag2", f.namen?.bag2 || "Gepäck 2", `max. ${f.max.bag2} kg` + (f.max.bag ? `, zusammen ${f.max.bag} kg` : ""), feld("bag2", "kg")) : "") +
     zeile("sprit", "Kraftstoff", `${f.tankArt} ${zl(f.tank)} l, ${de(f.dichte, 2)} kg/l`, feld("sprit", "l"));
-  $("zeit").innerHTML = zeile("reise_h", "Reiseflug", `${de(f.reise, 1)} l/h`, hmin("reise")) +
-    zeile("rollen", "Anlassen, Rollen", `Vorgabe ${f.rollen} l`, feld("rollen", "l")) +
-    zeile("steig_h", "Steigflug", `${zl(f.steig)} l/h`, hmin("steig")) +
-    zeile("anflug_h", "An- und Abflug", "mind. 10 min", hmin("anflug")) +
-    zeile("ausweich_h", "Ausweich&shy;flugplatz", "", hmin("ausweich")) +
-    zeile("reserve_h", "Reserve", "mind. 30 min", hmin("reserve"));
+  const zeit = (k, name, klein) => zeile(k + "_h", name, klein, hmin(k)).replace(/<\/div>$/, `<span class="num" id="l_${k}"></span></div>`);
+  $("zeit").innerHTML = zeit("reise", "Reiseflug", `${zl(f.reise)} l/h`) +
+    zeile("rollen", "Anlassen, Rollen", `Vorgabe ${f.rollen} l`, feld("rollen", "l")).replace('class="f"', 'class="f breit"') +
+    zeit("steig", "Steigflug", `${zl(f.steig)} l/h`) +
+    zeit("anflug", "An- und Abflug", "mind. 10 min") +
+    zeit("ausweich", "Ausweich&shy;flugplatz", "") +
+    zeit("reserve", "Reserve", "mind. 30 min");
   document.querySelectorAll("main input").forEach(e => {
     e.value = w[e.id] || "0";
     const name = e.closest(".row").querySelector("label").firstChild.textContent;
@@ -227,15 +232,19 @@ function zeig() {
     `<tr><td><svg viewBox="-13 -13 26 26" aria-hidden="true">${form(k, 0, 0, farbe(p))}</svg>${n}</td><td>${de(p.kg, 1)}</td><td>${de(p.arm, 3)}</td><td>${p.armGrenzen ? de(p.armGrenzen[0], 2) + "–" + de(p.armGrenzen[1], 2) : "–"}</td><td class="${p.lage === "ok" ? "gut" : "weh"}">${LAGE[p.lage]}</td></tr>`).join("");
   $("daten").textContent = `Leergewicht ${de(f.leer, 1)} kg bei ${de(f.moment / f.leer, 3)} m, Wägung ${f.waegung}. Max. Abfluggewicht ${de(f.mtow)} kg.` + (f.hinweis ? ` ${f.hinweis}.` : "");
   $("unklar").hidden = !f.unklar; $("unklar").textContent = f.unklar ? "Noch offen: " + f.unklar : "";
-  const z = (n, v, c = "") => `<div class="row"><span>${n}</span><span class="num ${c}">${v}</span></div>`;
-  $("bilanz").innerHTML = z("Mindestbedarf", de(r.mindest, 1) + " l") + z("Im Tank", `${de(e.sprit, 1)} l, ${hm(r.vorratMin)}`) +
-    z("Extra", e.sprit ? `${de(r.extra, 1)} l${r.extra > 0 ? ", " + hm(r.extra / f.reise * 60) : ""}` : "–", e.sprit ? (r.extra < -0.005 ? "weh" : "gut") : "") +
-    z("Nach Gewicht noch tankbar bis", de(Math.floor(r.spritMax + 1e-6)) + " l");
+  for (const k of ["reise", "steig", "anflug", "ausweich", "reserve"]) $("l_" + k).textContent = de(r.bedarf[k], 1);
+  const z = (n, klein, zeit, l, c = "", art = "") => `<div class="row ${art}"><span>${n}${klein ? `<small>${klein}</small>` : ""}</span><span class="num ${c}">${zeit}</span><span class="num ${c}">${l}</span></div>`;
+  const fehl = r.extra < -0.005;
+  $("bilanz").innerHTML = z("Summe", "Mindestbedarf", hm(r.summeMin), de(r.mindest, 1), "", "summe") +
+    z("Im Tank", "", "", de(e.sprit, 1)) +
+    (e.sprit ? z(fehl ? "Es fehlen" : "Extra", "", fehl ? "" : hm(r.extra / f.reise * 60), de(Math.abs(r.extra), 1), fehl ? "weh" : "gut") : "") +
+    z("Sichere Flugzeit", "geplant + Extra", hm(r.sicherMin), "", e.sprit && fehl ? "weh" : "", "summe") +
+    z("Tankbar", "nach Gewicht", "", de(Math.floor(r.spritMax + 1e-6)));
 
   const max = Math.max(...FLOTTE.map(x => x.mtow - x.leer));
   $("flotte").innerHTML = FLOTTE.map(x => {
     const frei = x.mtow - x.leer, tank = x.tank * x.dichte, rest = frei - tank, q = WB.rechne(x, e);
-    const passt = !x.arme.hinten && e.hinten ? "keine Rücksitze" : q.kg0 > x.mtow ? "zu schwer" : `${Math.floor(q.spritMax + 1e-6)} l, ${hm(Math.max(0, q.spritMax / x.reise * 60 - 30))}`;
+    const passt = !x.arme.hinten && e.hinten ? "keine Rücksitze" : q.kg0 > x.mtow ? "zu schwer" : `${Math.floor(q.spritMax + 1e-6)} l, ${hm(WB.rechne(x, { ...e, rollen: x.id === id ? e.rollen : x.rollen, sprit: q.spritMax }).sicherMin)}`;
     return `<button type="button" class="fz" data-id="${x.id}"><span><b>${x.id}</b><small>${x.typ}</small></span>
       <span class="bar" style="width:${frei / max * 100}%"><span class="r" style="flex:${rest}">${de(rest)}</span><span class="t" style="flex:${tank}">${de(tank)}</span></span>
       <span><small>${e.pilot ? "Nach Gewicht tankbar, sicher" : "Volltank, sichere Flugzeit"}</small><span class="num">${passt}</span></span></button>`;
